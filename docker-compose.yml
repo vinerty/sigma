@@ -1,0 +1,56 @@
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sigma}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sigma-dev-only}
+      POSTGRES_DB: ${POSTGRES_DB:-sigma}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sigma} -d ${POSTGRES_DB:-sigma}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - sigma
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-sigma}:${POSTGRES_PASSWORD:-sigma-dev-only}@database:5432/${POSTGRES_DB:-sigma}?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:-sigma-dev-jwt-secret-change}
+      SEED_PASSWORD: ${SEED_PASSWORD:-sigma-dev-only}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8088,http://localhost:5173}
+      UPLOAD_DIR: /data/uploads
+      MIGRATIONS_DIR: /app/migrations
+      ADDR: ":8080"
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    networks:
+      - sigma
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "8088:80"
+    networks:
+      - sigma
+    restart: unless-stopped
+
+networks:
+  sigma:
+
+volumes:
+  pgdata:
+  uploads:

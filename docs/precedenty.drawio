@@ -1,0 +1,138 @@
+<mxfile host="app.diagrams.net" agent="sigma-report">
+  <diagram name="Диаграмма прецедентов" id="Диаграмма прецедентов">
+    <mxGraphModel dx="2112" dy="937" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1320" pageHeight="980" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=20;fontStyle=1;fontColor=#18221d;" value="Приложение Д. Диаграмма прецедентов" vertex="1">
+          <mxGeometry height="36" width="800" x="40" y="16" as="geometry" />
+        </mxCell>
+        <mxCell id="g" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Гость" vertex="1">
+          <mxGeometry height="80" width="50" x="-80" y="259" as="geometry" />
+        </mxCell>
+        <mxCell id="au" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Автор" vertex="1">
+          <mxGeometry height="80" width="50" x="350" y="324" as="geometry" />
+        </mxCell>
+        <mxCell id="rv" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Рецензент" vertex="1">
+          <mxGeometry height="80" width="50" x="700" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="ad" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Администратор" vertex="1">
+          <mxGeometry height="80" width="50" x="990" y="408" as="geometry" />
+        </mxCell>
+        <mxCell id="u1" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Искать в каталоге" vertex="1">
+          <mxGeometry height="64" width="230" x="70" y="79" as="geometry" />
+        </mxCell>
+        <mxCell id="lu1" edge="1" parent="1" source="g" style="endArrow=block;endFill=1;html=1;rounded=0;fontColor=#18221d;fontSize=11;" target="u1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u2" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Читать опубликованную статью" vertex="1">
+          <mxGeometry height="64" width="230" x="70" y="169" as="geometry" />
+        </mxCell>
+        <mxCell id="lu2" edge="1" parent="1" source="g" style="endArrow=block;endFill=1;html=1;rounded=0;fontColor=#18221d;fontSize=11;" target="u2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u3" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Смотреть профиль автора" vertex="1">
+          <mxGeometry height="64" width="230" x="70" y="259" as="geometry" />
+        </mxCell>
+        <mxCell id="lu3" edge="1" parent="1" source="g" style="endArrow=block;endFill=1;html=1;rounded=0;fontColor=#18221d;fontSize=11;" target="u3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u4" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Регистрация и вход" vertex="1">
+          <mxGeometry height="64" width="230" x="70" y="349" as="geometry" />
+        </mxCell>
+        <mxCell id="lu4" edge="1" parent="1" source="g" style="endArrow=block;endFill=1;html=1;rounded=0;fontColor=#18221d;fontSize=11;" target="u4" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u5" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Случайное событие и дата" vertex="1">
+          <mxGeometry height="64" width="230" x="70" y="439" as="geometry" />
+        </mxCell>
+        <mxCell id="lu5" edge="1" parent="1" source="g" style="endArrow=block;endFill=1;html=1;rounded=0;fontColor=#18221d;fontSize=11;" target="u5" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u6" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Написать редакции" vertex="1">
+          <mxGeometry height="64" width="230" x="70" y="529" as="geometry" />
+        </mxCell>
+        <mxCell id="lu6" edge="1" parent="1" source="g" style="endArrow=block;endFill=1;html=1;rounded=0;fontColor=#18221d;fontSize=11;" target="u6" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u7" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Подать рукопись" vertex="1">
+          <mxGeometry height="64" width="230" x="460" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="lu7" edge="1" parent="1" source="au" style="endArrow=block;endFill=1;html=1;rounded=0;fontColor=#18221d;fontSize=11;" target="u7" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u8" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Загрузить файл" vertex="1">
+          <mxGeometry height="64" width="230" x="460" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="lu8" edge="1" parent="1" source="au" style="endArrow=block;endFill=1;html=1;rounded=0;fontColor=#18221d;fontSize=11;" target="u8" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u9" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Ответить на замечания" vertex="1">
+          <mxGeometry height="64" width="230" x="460" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="lu9" edge="1" parent="1" source="au" style="endArrow=block;endFill=1;html=1;rounded=0;fontColor=#18221d;fontSize=11;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="350" y="331" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="u10" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Править профиль" vertex="1">
+          <mxGeometry height="64" width="230" x="460" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="lu10" edge="1" parent="1" source="au" style="endArrow=block;endFill=1;html=1;rounded=0;fontColor=#18221d;fontSize=11;" target="u10" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u11" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Закладки и избранные события" vertex="1">
+          <mxGeometry height="64" width="230" x="460" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="lu11" edge="1" parent="1" source="au" style="endArrow=block;endFill=1;html=1;rounded=0;fontColor=#18221d;fontSize=11;" target="u11" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u12" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Читать назначенную рукопись" vertex="1">
+          <mxGeometry height="64" width="230" x="800" y="79" as="geometry" />
+        </mxCell>
+        <mxCell id="lu12" edge="1" parent="1" source="rv" style="endArrow=block;endFill=1;html=1;rounded=0;fontColor=#18221d;fontSize=11;" target="u12" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u13" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Сохранить черновик заключения" vertex="1">
+          <mxGeometry height="64" width="230" x="820" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="lu13" edge="1" parent="1" source="rv" style="endArrow=block;endFill=1;html=1;rounded=0;fontColor=#18221d;fontSize=11;" target="u13" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u14" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Отправить решение" vertex="1">
+          <mxGeometry height="64" width="230" x="710" y="259" as="geometry" />
+        </mxCell>
+        <mxCell id="lu14" edge="1" parent="1" source="rv" style="endArrow=block;endFill=1;html=1;rounded=0;fontColor=#18221d;fontSize=11;" target="u14" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u15" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Назначить рецензента" vertex="1">
+          <mxGeometry height="64" width="230" x="710" y="348" as="geometry" />
+        </mxCell>
+        <mxCell id="lu15" edge="1" parent="1" source="ad" style="endArrow=block;endFill=1;html=1;rounded=0;fontColor=#18221d;fontSize=11;" target="u15" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u16" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Сменить статус и опубликовать" vertex="1">
+          <mxGeometry height="64" width="230" x="710" y="438" as="geometry" />
+        </mxCell>
+        <mxCell id="lu16" edge="1" parent="1" source="ad" style="endArrow=block;endFill=1;html=1;rounded=0;fontColor=#18221d;fontSize=11;" target="u16" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u17" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Роли и блокировка" vertex="1">
+          <mxGeometry height="64" width="230" x="710" y="528" as="geometry" />
+        </mxCell>
+        <mxCell id="lu17" edge="1" parent="1" source="ad" style="endArrow=block;endFill=1;html=1;rounded=0;fontColor=#18221d;fontSize=11;" target="u17" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u18" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Журнал и файлы" vertex="1">
+          <mxGeometry height="64" width="230" x="827" y="629" as="geometry" />
+        </mxCell>
+        <mxCell id="lu18" edge="1" parent="1" source="ad" style="endArrow=block;endFill=1;html=1;rounded=0;fontColor=#18221d;fontSize=11;" target="u18" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gen" edge="1" parent="1" source="au" style="endArrow=block;endFill=0;dashed=1;html=1;fontColor=#18221d;" target="g" value="обобщение: автор может всё, что гость">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
