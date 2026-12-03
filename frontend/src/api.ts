@@ -243,6 +243,7 @@ export const api = {
         score: number;
         deadline: string;
         reviewer: string;
+        reviewerId: number;
         articleStatus: string;
       }[]
     >("/api/reviews");
@@ -273,6 +274,9 @@ export const api = {
   },
   assignReview(articleId: number, body: unknown) {
     return request(`/api/admin/articles/${articleId}/reviews`, { method: "POST", body: JSON.stringify(body) });
+  },
+  revokeReview(id: number) {
+    return request(`/api/admin/reviews/${id}`, { method: "DELETE" });
   },
   addCategory(name: string) {
     return request(`/api/admin/categories`, { method: "POST", body: JSON.stringify({ name }) });

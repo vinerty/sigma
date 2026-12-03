@@ -74,6 +74,7 @@ func (s *Server) Router() *gin.Engine {
 	admin.PUT("/articles/:id", s.adminUpdateArticle)
 	admin.DELETE("/articles/:id", s.adminDeleteArticle)
 	admin.POST("/articles/:id/reviews", s.assignReview)
+	admin.DELETE("/reviews/:id", s.deleteReview)
 	admin.GET("/audit", s.auditList)
 	admin.GET("/files", s.adminFiles)
 	admin.DELETE("/files/:id", s.adminDeleteFile)

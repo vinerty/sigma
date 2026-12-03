@@ -123,7 +123,7 @@ func (s *Server) listReviews(c *gin.Context) {
 	query := `
 		SELECT r.id, a.id, a.title, a.manuscript_code, a.status, r.decision, r.comment, r.draft,
 		       COALESCE(r.score, 0), COALESCE(to_char(r.deadline, 'YYYY-MM-DD'), ''),
-		       COALESCE(u.full_name, '')
+		       COALESCE(u.full_name, ''), COALESCE(r.reviewer_id, 0)
 		FROM reviews r
 		JOIN articles a ON a.id = r.article_id
 		LEFT JOIN users u ON u.id = r.reviewer_id
@@ -158,17 +158,17 @@ func (s *Server) listReviews(c *gin.Context) {
 }
 
 func scanReview(row scannable) (gin.H, error) {
-	var reviewID, articleID int64
+	var reviewID, articleID, reviewerID int64
 	var title, code, articleStatus, decision, comment, deadline, reviewer string
 	var draft bool
 	var score int
-	if err := row.Scan(&reviewID, &articleID, &title, &code, &articleStatus, &decision, &comment, &draft, &score, &deadline, &reviewer); err != nil {
+	if err := row.Scan(&reviewID, &articleID, &title, &code, &articleStatus, &decision, &comment, &draft, &score, &deadline, &reviewer, &reviewerID); err != nil {
 		return nil, err
 	}
 	return gin.H{
 		"id": reviewID, "articleId": articleID, "title": title, "manuscriptCode": code,
 		"articleStatus": articleStatus, "decision": decision, "comment": comment, "draft": draft,
-		"score": score, "deadline": deadline, "reviewer": reviewer,
+		"score": score, "deadline": deadline, "reviewer": reviewer, "reviewerId": reviewerID,
 	}, nil
 }
 
@@ -248,6 +248,11 @@ func (s *Server) updateReview(c *gin.Context) {
 			_ = s.changeStatus(c, articleID, current, next, actor.ID, body.Decision)
 		}
 		_, _ = s.db.Exec(c.Request.Context(), `INSERT INTO notifications (user_id, title, body, target) VALUES ($1,$2,$3,'reviews')`, owner, body.Decision, notice)
+		_, _ = s.db.Exec(c.Request.Context(), `
+			INSERT INTO notifications (user_id, title, body, target)
+			SELECT u.id, $1, $2, 'reviews'
+			FROM users u JOIN roles r ON r.id = u.role_id
+			WHERE r.code = 'admin' AND u.id <> $3`, body.Decision, notice, owner)
 	}
 	s.audit(c, "review.update", "review", strconv.FormatInt(id, 10), body.Decision)
 	ok(c, gin.H{"id": id})
@@ -545,17 +550,25 @@ func (s *Server) assignReview(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "Назначить можно только рецензента")
 		return
 	}
-	if body.Decision == "" {
-		body.Decision = "Ожидается"
-	}
 	if body.Deadline == "" {
 		body.Deadline = time.Now().AddDate(0, 0, 21).Format("2006-01-02")
 	}
 	var reviewID int64
 	err := s.db.QueryRow(c.Request.Context(), `
-		INSERT INTO reviews (article_id, reviewer_id, deadline, decision, draft)
-		VALUES ($1, $2, $3::date, $4, TRUE)
-		RETURNING id`, id, body.ReviewerID, body.Deadline, body.Decision).Scan(&reviewID)
+		SELECT id FROM reviews
+		WHERE article_id = $1 AND (draft OR decision = 'Ожидается')
+		ORDER BY id DESC LIMIT 1`, id).Scan(&reviewID)
+	if err == nil {
+		_, err = s.db.Exec(c.Request.Context(), `
+			UPDATE reviews
+			SET reviewer_id = $1, deadline = $2::date, decision = 'Ожидается', draft = TRUE, updated_at = NOW()
+			WHERE id = $3`, body.ReviewerID, body.Deadline, reviewID)
+	} else {
+		err = s.db.QueryRow(c.Request.Context(), `
+			INSERT INTO reviews (article_id, reviewer_id, deadline, decision, draft)
+			VALUES ($1, $2, $3::date, 'Ожидается', TRUE)
+			RETURNING id`, id, body.ReviewerID, body.Deadline).Scan(&reviewID)
+	}
 	if err != nil {
 		fail(c, http.StatusInternalServerError, "Не удалось назначить рецензента")
 		return
@@ -569,6 +582,41 @@ func (s *Server) assignReview(c *gin.Context) {
 	_, _ = s.db.Exec(c.Request.Context(), `INSERT INTO notifications (user_id, title, body, target) VALUES ($1,'Новая рукопись','Вам назначена рукопись на рецензирование.','reviews')`, body.ReviewerID)
 	s.audit(c, "review.assign", "article", strconv.FormatInt(id, 10), strconv.FormatInt(body.ReviewerID, 10))
 	ok(c, gin.H{"id": reviewID})
+}
+
+func (s *Server) deleteReview(c *gin.Context) {
+	id, found := pathID(c)
+	if !found {
+		return
+	}
+	var articleID int64
+	var decision string
+	var draft bool
+	err := s.db.QueryRow(c.Request.Context(), `SELECT article_id, decision, draft FROM reviews WHERE id = $1`, id).Scan(&articleID, &decision, &draft)
+	if err != nil {
+		fail(c, http.StatusNotFound, "Назначение не найдено")
+		return
+	}
+	if !draft && decision != "Ожидается" {
+		fail(c, http.StatusConflict, "Рецензент уже отправил решение")
+		return
+	}
+	if _, err := s.db.Exec(c.Request.Context(), `DELETE FROM reviews WHERE id = $1`, id); err != nil {
+		fail(c, http.StatusInternalServerError, "Не удалось отозвать назначение")
+		return
+	}
+	var left int
+	_ = s.db.QueryRow(c.Request.Context(), `SELECT COUNT(*) FROM reviews WHERE article_id = $1`, articleID).Scan(&left)
+	if left == 0 {
+		var current string
+		_ = s.db.QueryRow(c.Request.Context(), `SELECT status FROM articles WHERE id = $1`, articleID).Scan(&current)
+		if current == status.Reviewing {
+			actor, _ := actorFrom(c)
+			_ = s.changeStatus(c, articleID, current, status.Submitted, actor.ID, "Назначение рецензента отозвано")
+		}
+	}
+	s.audit(c, "review.delete", "review", strconv.FormatInt(id, 10), "")
+	ok(c, gin.H{"id": id})
 }
 
 func (s *Server) auditList(c *gin.Context) {

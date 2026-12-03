@@ -1284,6 +1284,7 @@ function Reviews({ navigate }: { navigate: Navigate }) {
       deadline: string;
       score: number;
       draft: boolean;
+      reviewerId: number;
       articleStatus: string;
     }[]
   >([]);
@@ -1314,15 +1315,29 @@ function Reviews({ navigate }: { navigate: Navigate }) {
   const saveDecision = (event: FormEvent<HTMLFormElement>, reviewId: number, draft: boolean) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    const decision = String(data.get("decision") || "");
+    const comment = String(data.get("comment") || "").trim();
+    if (!draft && (decision === "" || decision === "Ожидается")) {
+      setMessage("Выберите решение: «Принять», «Требуются исправления» или «Отклонить». Пока стоит «Ожидается», редакция заключение не получает.");
+      return;
+    }
+    if (!draft && comment === "") {
+      setMessage("Напишите текст рецензии. Без текста сервер решение не сохраняет.");
+      return;
+    }
     api
       .saveReview(reviewId, {
-        decision: String(data.get("decision")),
-        comment: String(data.get("comment")),
+        decision,
+        comment,
         score: Number(data.get("score") || 0),
         draft,
       })
       .then(() => {
-        setMessage(draft ? "Черновик рецензии сохранён" : "Рецензия отправлена автору и редакции");
+        setMessage(
+          draft
+            ? "Черновик сохранён. Автор его не видит, пока вы не нажмёте «Отправить рецензию»."
+            : `Решение «${decision}» отправлено автору и в панель администратора.`,
+        );
         return reload();
       })
       .catch((reason: Error) => setMessage(reason.message));
@@ -1367,6 +1382,13 @@ function Reviews({ navigate }: { navigate: Navigate }) {
           </span>
         </div>
       </div>
+      {message && <div className="form-error">{message}</div>}
+      {mine.length === 0 && notes.length === 0 && user.role === "Рецензент" && (
+        <div className="empty">
+          <b>Назначенных рукописей нет</b>
+          <p>Когда администратор назначит вас рецензентом, рукопись появится на этом экране.</p>
+        </div>
+      )}
       {mine.length === 0 && user.role !== "Рецензент" && (
         <div className="empty">
           <b>Рукописей пока нет</b>
@@ -1447,7 +1469,7 @@ function Reviews({ navigate }: { navigate: Navigate }) {
       })}
       {(user.role === "Рецензент" || user.role === "Администратор") &&
         notes.map((item) => (
-          <form className="review-card review-form" key={`review-${item.id}`} onSubmit={(event) => saveDecision(event, item.id, false)}>
+          <form className="review-card review-form" key={`review-${item.id}-${item.decision}-${item.draft}`} onSubmit={(event) => saveDecision(event, item.id, false)}>
             <span className="manuscript-id">{item.manuscriptCode}</span>
             <h3>{item.title}</h3>
             <p>
@@ -1492,9 +1514,11 @@ function Reviews({ navigate }: { navigate: Navigate }) {
               </button>
               <button className="primary">Отправить рецензию</button>
             </div>
+            {!item.draft && item.decision !== "Ожидается" && (
+              <p>Решение «{item.decision}» уже отправлено редакции.</p>
+            )}
           </form>
         ))}
-      {message && <div className="form-error">{message}</div>}
     </main>
   );
 }
@@ -1508,14 +1532,23 @@ function Admin({ navigate }: { navigate: (p: Page) => void }) {
   const [search, setSearch] = useState("");
   const [blocked, setBlocked] = useState<string[]>([]);
   const [approved, setApproved] = useState<number[]>([]);
-  const [assigned, setAssigned] = useState<number[]>([]);
   const [deletedArticles, setDeletedArticles] = useState<number[]>([]);
   const [articleChanges, setArticleChanges] = useState<
     Record<number, { title: string; category: string; status: string }>
   >({});
-  const [reviewChanges, setReviewChanges] = useState<
-    Record<number, { reviewer: string; deadline: string; decision: string }>
-  >({});
+  const [assignments, setAssignments] = useState<
+    {
+      id: number;
+      articleId: number;
+      reviewer: string;
+      reviewerId: number;
+      deadline: string;
+      decision: string;
+      draft: boolean;
+      comment: string;
+    }[]
+  >([]);
+  const [assignError, setAssignError] = useState("");
   const [addedUsers, setAddedUsers] = useState<string[][]>([]);
   const [configuredRoles, setConfiguredRoles] = useState<number[]>([]);
   const [category, setCategory] = useState("");
@@ -1532,7 +1565,6 @@ function Admin({ navigate }: { navigate: (p: Page) => void }) {
   const [directory, setDirectory] = useState(users);
   const [records, setRecords] = useState<ArticleCard[]>(articles);
   const [userIds, setUserIds] = useState<Record<string, number>>({});
-  const [nameToId, setNameToId] = useState<Record<string, number>>({});
   const [stats, setStats] = useState<{
     published: number;
     reviewing: number;
@@ -1550,12 +1582,15 @@ function Admin({ navigate }: { navigate: (p: Page) => void }) {
       })
       .catch(() => undefined);
     api
+      .reviews()
+      .then(setAssignments)
+      .catch(() => undefined);
+    api
       .adminUsers()
       .then((list) => {
         setDirectory(list.map((item) => [item.name, item.email, item.role, item.activity]));
         setBlocked(list.filter((item) => item.blocked).map((item) => item.email));
         setUserIds(Object.fromEntries(list.map((item) => [item.email, item.id])));
-        setNameToId(Object.fromEntries(list.map((item) => [item.name, item.id])));
       })
       .catch(() => undefined);
     api
@@ -1571,6 +1606,11 @@ function Admin({ navigate }: { navigate: (p: Page) => void }) {
       .then(setLibrary)
       .catch(() => undefined);
   }, [user]);
+  const reloadDesk = () =>
+    Promise.all([api.adminArticles(), api.reviews()]).then(([list, notes]) => {
+      if (list.length) setRecords(list);
+      setAssignments(notes);
+    });
   const title = (name: string, description: string, action?: ReactNode) => (
     <div className="admin-page-toolbar">
       <div>
@@ -1817,16 +1857,16 @@ function Admin({ navigate }: { navigate: (p: Page) => void }) {
       {title("Рецензии", "Назначение экспертов и контроль сроков")}
       <div className="review-summary">
         <div>
-          <b>7</b>
+          <b>{records.filter((item) => item.status !== "Опубликована" && !assignments.some((note) => note.articleId === item.id)).length}</b>
           <span>Ждут назначения</span>
         </div>
         <div>
-          <b>38</b>
-          <span>В работе</span>
+          <b>{assignments.filter((note) => note.draft || note.decision === "Ожидается").length}</b>
+          <span>У рецензента</span>
         </div>
         <div>
-          <b>6</b>
-          <span>Просрочено</span>
+          <b>{assignments.filter((note) => !note.draft && note.decision !== "Ожидается").length}</b>
+          <span>Решение получено</span>
         </div>
       </div>
       <section className="admin-panel data-panel">
@@ -1837,40 +1877,43 @@ function Admin({ navigate }: { navigate: (p: Page) => void }) {
           <span>Срок</span>
           <span>Решение и действия</span>
         </div>
-        {records.slice(0, 3).map((a, i) => {
-          const review = reviewChanges[a.id];
-          const done = assigned.includes(a.id) || Boolean(review?.reviewer);
-          return (
-            <div className="data-row review-columns" key={a.id}>
-              {manuscript(a, i)}
-              <span>{a.date}</span>
-              <div className="reviewer-cell">
-                {done ? (
-                  <>
-                    <span className="avatar">МС</span>
-                    <b>{review?.reviewer || "Михаил Сергеев"}</b>
-                  </>
-                ) : (
-                  <span className="not-assigned">Не назначен</span>
-                )}
+        {records
+          .filter((article) => article.status !== "Опубликована" && !deletedArticles.includes(article.id))
+          .map((a, i) => {
+            const review = assignments.find((note) => note.articleId === a.id);
+            const sent = Boolean(review && !review.draft && review.decision !== "Ожидается");
+            return (
+              <div className="data-row review-columns" key={a.id}>
+                {manuscript(a, i)}
+                <span>{a.date}</span>
+                <div className="reviewer-cell">
+                  {review ? (
+                    <>
+                      <span className="avatar">{review.reviewer.slice(0, 1) || "Р"}</span>
+                      <b>{review.reviewer}</b>
+                    </>
+                  ) : (
+                    <span className="not-assigned">Не назначен</span>
+                  )}
+                </div>
+                <span>{review?.deadline || "—"}</span>
+                <div className="status-actions">
+                  <span className={`admin-badge ${sent ? "active" : "reviewing"}`}>
+                    {sent ? review?.decision : review ? "Ожидает решения" : "Не назначен"}
+                  </span>
+                  <button
+                    className="manage-button"
+                    onClick={() => {
+                      setAssignError("");
+                      setEditor({ kind: "review", id: a.id });
+                    }}
+                  >
+                    {review ? "Управлять" : "Назначить"}
+                  </button>
+                </div>
               </div>
-              <span>{review?.deadline || (done ? "12 июня" : "—")}</span>
-              <div className="status-actions">
-                <span
-                  className={`admin-badge ${review?.decision === "Принять" ? "active" : "reviewing"}`}
-                >
-                  {review?.decision || "Ожидается"}
-                </span>
-                <button
-                  className="manage-button"
-                  onClick={() => setEditor({ kind: "review", id: a.id })}
-                >
-                  {done ? "Управлять" : "Назначить"}
-                </button>
-              </div>
-            </div>
-          );
-        })}
+            );
+          })}
       </section>
     </>
   );
@@ -2146,27 +2189,20 @@ function Admin({ navigate }: { navigate: (p: Page) => void }) {
             onSubmit={(event) => {
               event.preventDefault();
               const data = new FormData(event.currentTarget);
-              const reviewerName = String(data.get("reviewer"));
-              const reviewerId = nameToId[reviewerName];
-              if (reviewerId) {
-                api
-                  .assignReview(selectedArticle.id, {
-                    reviewerId,
-                    deadline: String(data.get("deadline")),
-                    decision: String(data.get("decision")),
-                  })
-                  .catch(() => undefined);
+              const reviewerId = Number(data.get("reviewer"));
+              if (!reviewerId) {
+                setAssignError("Выберите рецензента из списка.");
+                return;
               }
-              setReviewChanges({
-                ...reviewChanges,
-                [selectedArticle.id]: {
-                  reviewer: String(data.get("reviewer")),
-                  deadline: String(data.get("deadline")),
-                  decision: String(data.get("decision")),
-                },
-              });
-              setAssigned([...new Set([...assigned, selectedArticle.id])]);
-              closeEditor();
+              setAssignError("");
+              api
+                .assignReview(selectedArticle.id, {
+                  reviewerId,
+                  deadline: String(data.get("deadline") || ""),
+                })
+                .then(() => reloadDesk())
+                .then(() => closeEditor())
+                .catch((reason: Error) => setAssignError(reason.message));
             }}
           >
             <div className="modal-entity">
@@ -2174,16 +2210,25 @@ function Admin({ navigate }: { navigate: (p: Page) => void }) {
               <b>{selectedArticle.title}</b>
               <small>{selectedArticle.author}</small>
             </div>
+            <p className="modal-description">
+              Здесь назначается только эксперт и срок. Решение «Принять», «Требуются исправления» или «Отклонить» выносит рецензент и отправляет его в эту таблицу.
+            </p>
             <label>
               Рецензент
               <select
                 name="reviewer"
-                defaultValue={reviewChanges[selectedArticle.id]?.reviewer || "Михаил Сергеев"}
+                defaultValue={String(
+                  assignments.find((note) => note.articleId === selectedArticle.id)?.reviewerId || "",
+                )}
               >
-                <option>Михаил Сергеев</option>
-                <option>Ирина Волкова</option>
-                <option>Павел Никитин</option>
-                <option>Ольга Жукова</option>
+                <option value="">Выберите рецензента</option>
+                {directory
+                  .filter((row) => row[2] === "Рецензент" && userIds[row[1]])
+                  .map((row) => (
+                    <option key={row[1]} value={userIds[row[1]]}>
+                      {row[0]}
+                    </option>
+                  ))}
               </select>
             </label>
             <label>
@@ -2191,41 +2236,41 @@ function Admin({ navigate }: { navigate: (p: Page) => void }) {
               <input
                 name="deadline"
                 type="date"
-                defaultValue={reviewChanges[selectedArticle.id]?.deadline || "2025-06-12"}
+                defaultValue={
+                  assignments.find((note) => note.articleId === selectedArticle.id)?.deadline || ""
+                }
               />
             </label>
-            <label>
-              Решение
-              <select
-                name="decision"
-                defaultValue={reviewChanges[selectedArticle.id]?.decision || "Ожидается"}
-              >
-                <option>Ожидается</option>
-                <option>Принять</option>
-                <option>Требуются исправления</option>
-                <option>Отклонить</option>
-              </select>
-            </label>
-            <label>
-              Служебный комментарий
-              <textarea placeholder="Комментарий для редакции" />
-            </label>
+            {assignments.find((note) => note.articleId === selectedArticle.id && !note.draft && note.decision !== "Ожидается") && (
+              <p className="modal-description">
+                Рецензент уже отправил решение «{assignments.find((note) => note.articleId === selectedArticle.id)?.decision}».
+                {assignments.find((note) => note.articleId === selectedArticle.id)?.comment
+                  ? ` ${assignments.find((note) => note.articleId === selectedArticle.id)?.comment}`
+                  : ""}
+              </p>
+            )}
+            {assignError && <div className="form-error">{assignError}</div>}
             <div className="modal-actions">
               <button
                 className="danger-button"
                 type="button"
                 onClick={() => {
-                  setAssigned(assigned.filter((id) => id !== selectedArticle.id));
-                  const next = { ...reviewChanges };
-                  delete next[selectedArticle.id];
-                  setReviewChanges(next);
-                  closeEditor();
+                  const review = assignments.find((note) => note.articleId === selectedArticle.id);
+                  if (!review) {
+                    closeEditor();
+                    return;
+                  }
+                  api
+                    .revokeReview(review.id)
+                    .then(() => reloadDesk())
+                    .then(() => closeEditor())
+                    .catch((reason: Error) => setAssignError(reason.message));
                 }}
               >
                 Отозвать назначение
               </button>
               <button className="admin-primary" type="submit">
-                Сохранить рецензию
+                Назначить рецензента
               </button>
             </div>
           </form>
@@ -2246,7 +2291,6 @@ function Admin({ navigate }: { navigate: (p: Page) => void }) {
                 .then((list) => {
                   setDirectory(list.map((item) => [item.name, item.email, item.role, item.activity]));
                   setUserIds(Object.fromEntries(list.map((item) => [item.email, item.id])));
-                  setNameToId(Object.fromEntries(list.map((item) => [item.name, item.id])));
                 })
                 .catch(() =>
                   setAddedUsers([...addedUsers, [name, email, role, "Новый пользователь"]]),
