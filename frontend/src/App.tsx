@@ -1356,6 +1356,10 @@ function Reviews({ navigate }: { navigate: Navigate }) {
       </main>
     );
   }
+  const staff = user.role === "Рецензент" || user.role === "Администратор";
+  const queue = notes.filter(
+    (item) => item.articleStatus !== "Опубликована" && (item.draft || item.decision === "Ожидается"),
+  );
   const published = mine.filter((item) => item.status === "Опубликована").length;
   const pending = mine.length - published;
   const authorNotes = notes.filter((item) => !item.draft);
@@ -1366,30 +1370,39 @@ function Reviews({ navigate }: { navigate: Navigate }) {
           <span className="eyebrow">Личный кабинет</span>
           <h1>Рецензирование</h1>
           <p>
-            {user.role === "Рецензент"
-              ? "Назначенные рукописи и ваши заключения"
+            {staff
+              ? "Рукописи, по которым решение ещё не отправлено"
               : "Статусы рукописей и замечания рецензентов"}
           </p>
         </div>
         <div className="status-legend">
-          <span>
-            <i className="green" />
-            {published} опубликовано
-          </span>
-          <span>
-            <i className="orange" />
-            {pending} в работе
-          </span>
+          {staff ? (
+            <span>
+              <i className="orange" />
+              {queue.length} в работе
+            </span>
+          ) : (
+            <>
+              <span>
+                <i className="green" />
+                {published} опубликовано
+              </span>
+              <span>
+                <i className="orange" />
+                {pending} в работе
+              </span>
+            </>
+          )}
         </div>
       </div>
       {message && <div className="form-error">{message}</div>}
-      {mine.length === 0 && notes.length === 0 && user.role === "Рецензент" && (
+      {staff && queue.length === 0 && (
         <div className="empty">
           <b>Назначенных рукописей нет</b>
-          <p>Когда администратор назначит вас рецензентом, рукопись появится на этом экране.</p>
+          <p>Карточка появляется после назначения рецензента и уходит отсюда, когда решение отправлено в панель администратора.</p>
         </div>
       )}
-      {mine.length === 0 && user.role !== "Рецензент" && (
+      {!staff && mine.length === 0 && (
         <div className="empty">
           <b>Рукописей пока нет</b>
           <p>Подайте статью, и здесь появится её статус и рецензии.</p>
@@ -1398,7 +1411,7 @@ function Reviews({ navigate }: { navigate: Navigate }) {
           </button>
         </div>
       )}
-      {mine.map((item) => {
+      {!staff && mine.map((item) => {
         const note = authorNotes.find((entry) => entry.articleId === item.id);
         const steps = reviewStep(item.status);
         return (
@@ -1467,8 +1480,8 @@ function Reviews({ navigate }: { navigate: Navigate }) {
           </div>
         );
       })}
-      {(user.role === "Рецензент" || user.role === "Администратор") &&
-        notes.map((item) => (
+      {staff &&
+        queue.map((item) => (
           <form className="review-card review-form" key={`review-${item.id}-${item.decision}-${item.draft}`} onSubmit={(event) => saveDecision(event, item.id, false)}>
             <span className="manuscript-id">{item.manuscriptCode}</span>
             <h3>{item.title}</h3>
